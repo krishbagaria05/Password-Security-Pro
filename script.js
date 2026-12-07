@@ -138,40 +138,67 @@ document.addEventListener('DOMContentLoaded', () => {
     updateCheckStrengthUI(e.target.value);
   });
 
-  // Password generation function
-  function generatePassword(length, useUpper, useLower, useNum, useSym) {
+
+// Generate cryptographically secure random integers
+function secureRandomInt(maxExclusive) {
+    const range = 0x100000000;
+    const limit = Math.floor(range / maxExclusive) * maxExclusive;
+    const randomValues = new Uint32Array(1);
+
+    let value;
+
+    do {
+        crypto.getRandomValues(randomValues);
+        value = randomValues[0];
+    } while (value >= limit);
+
+    return value % maxExclusive;
+}
+
+// Secure password generation function
+function generatePassword(length, useUpper, useLower, useNum, useSym) {
+
     const uppercase = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
     const lowercase = 'abcdefghijklmnopqrstuvwxyz';
     const numbers = '0123456789';
     const symbols = '!@#$%^&*()_+-=[]{}|;:,.<>?';
 
-    let charSet = '';
-    if (useUpper) charSet += uppercase;
-    if (useLower) charSet += lowercase;
-    if (useNum) charSet += numbers;
-    if (useSym) charSet += symbols;
+    const characterGroups = [];
+
+    if (useUpper) characterGroups.push(uppercase);
+    if (useLower) characterGroups.push(lowercase);
+    if (useNum) characterGroups.push(numbers);
+    if (useSym) characterGroups.push(symbols);
+
+    const charSet = characterGroups.join('');
 
     if (!charSet) return '';
 
-    // Ensure at least one character from each checked category
-    let passwordArr = [];
-    if (useUpper) passwordArr.push(uppercase[Math.floor(Math.random() * uppercase.length)]);
-    if (useLower) passwordArr.push(lowercase[Math.floor(Math.random() * lowercase.length)]);
-    if (useNum) passwordArr.push(numbers[Math.floor(Math.random() * numbers.length)]);
-    if (useSym) passwordArr.push(symbols[Math.floor(Math.random() * symbols.length)]);
-
-    // Fill remaining length randomly
-    for (let i = passwordArr.length; i < length; i++) {
-      passwordArr.push(charSet[Math.floor(Math.random() * charSet.length)]);
+    if (length < characterGroups.length) {
+        throw new Error('Password length is too short.');
     }
 
-    // Shuffle result
+    // Ensure at least one character from every selected category
+    let passwordArr = characterGroups.map(group =>
+        group[secureRandomInt(group.length)]
+    );
+
+    // Fill the remaining password length
+    while (passwordArr.length < length) {
+        passwordArr.push(charSet[secureRandomInt(charSet.length)]);
+    }
+
+    // Securely shuffle the generated password
     for (let i = passwordArr.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [passwordArr[i], passwordArr[j]] = [passwordArr[j], passwordArr[i]];
+        const j = secureRandomInt(i + 1);
+
+        [passwordArr[i], passwordArr[j]] =
+            [passwordArr[j], passwordArr[i]];
     }
+
     return passwordArr.join('');
   }
+
 
   // Update Generator strength UI
   function updateGenStrengthUI(password) {
